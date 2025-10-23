@@ -1,64 +1,122 @@
-from flask import Flask, request, jsonify, render_template, redirect, url_for, flash  # Import Flask and related functions
-from chatbot import handle_user_input  # Import the function to handle user input from chatbot.py
-from datetime import datetime  # Import datetime for timestamping
-import json  # Import JSON module for handling JSON data
-import os  # Import OS module for interacting with the operating system
-import logging  # Import logging module for logging messages
+from flask import Flask, request, jsonify, render_template
+from flask_cors import CORS
+import os
+import json
+import logging
+from dotenv import load_dotenv
+from groq import Groq
 
-# Configure logging to display INFO level messages
+# Load environment variables
+load_dotenv()
+
+# Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
+# Initialize Flask app
+app = Flask(__name__)
+CORS(app)
 
+# Configure Groq
+GROQ_API_KEY = "your_api_key_here"  # Replace with your Groq API key
+client = Groq(api_key=GROQ_API_KEY)
 
-app = Flask(__name__)  # Create a Flask application instance
-app.secret_key = 'your_secret_key'  # Set a secret key for session management and flash messages
+# File to store conversation history
+CONVERSATION_HISTORY_FILE = "conversation_history.json"
 
+# System prompt for legal assistant
+SYSTEM_PROMPT = """You are NyayaSarthi, an AI legal assistant specializing in Indian law. 
+You provide accurate, helpful information about Indian legal procedures, rights, and laws.
+Be professional, clear, and cite relevant laws when possible. If you're unsure, advise consulting a lawyer.
+Keep responses concise and informative."""
 
+def load_conversation_history():
+    """Load conversation history from file"""
+    if os.path.exists(CONVERSATION_HISTORY_FILE):
+        try:
+            with open(CONVERSATION_HISTORY_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except json.JSONDecodeError:
+            logging.warning("Conversation history file is corrupted. Starting fresh.")
+            return []
+    return []
 
-# Route for the home page
+def save_conversation_history(history):
+    """Save conversation history to file"""
+    try:
+        with open(CONVERSATION_HISTORY_FILE, 'w', encoding='utf-8') as f:
+            json.dump(history, f, ensure_ascii=False, indent=2)
+        logging.info("Conversation history saved successfully.")
+    except Exception as e:
+        logging.error(f"Failed to save conversation history: {e}")
+
+# Load existing conversation history
+conversation_history = load_conversation_history()
+logging.info("Conversation history loaded successfully.")
+
 @app.route('/')
-def home():
-    return render_template('index.html')  # Render the index.html template for the home page
+def index():
+    """Serve the main page"""
+    return render_template('index.html')
 
-
-
-# Route for handling chat
 @app.route('/chat', methods=['POST'])
 def chat():
-    user_input = request.json.get('message')  # Get the user message from the JSON payload
-    response = handle_user_input(user_input)  # Call your chatbot function to get the response
-    # Prepare the response in the format "User: message" and "VidhikAI: message"
-    result = {
-        "user_message": user_input,
-        "ai_message": response}
-    return jsonify({"response": response})  # Return the response as JSON
+    """Handle chat requests"""
+    try:
+        data = request.get_json()
+        user_message = data.get('message', '').strip()
+        language = data.get('language', 'en')
 
+        if not user_message:
+            return jsonify({'error': 'Message is required'}), 400
 
-# Route for displaying chat history
+        # Build conversation context
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        
+        # Add recent conversation history (last 5 exchanges)
+        recent_history = conversation_history[-10:] if len(conversation_history) > 10 else conversation_history
+        for entry in recent_history:
+            messages.append({"role": "user", "content": entry['user']})
+            messages.append({"role": "assistant", "content": entry['ai']})
+        
+        messages.append({"role": "user", "content": user_message})
+
+        # Generate response using Groq
+        chat_completion = client.chat.completions.create(
+            messages=messages,
+            model="llama-3.1-70b-versatile",  # Fast and good model
+            temperature=0.7,
+            max_tokens=1024,
+        )
+        
+        ai_response = chat_completion.choices[0].message.content.strip()
+
+        # Save to conversation history
+        conversation_history.append({
+            'user': user_message,
+            'ai': ai_response,
+            'language': language
+        })
+        save_conversation_history(conversation_history)
+
+        logging.info(f"User Input: {user_message} | AI Response: {ai_response}")
+
+        return jsonify({'response': ai_response})
+
+    except Exception as e:
+        logging.error(f"Error in chat endpoint: {e}")
+        return jsonify({
+            'response': "I'm having trouble connecting. Please try again."
+        }), 500
+
 @app.route('/history')
 def history():
-    if os.path.exists('conversation_history.json'):  # Check if the history file exists
-        with open('conversation_history.json', 'r') as file:  # Open the file in read mode
-            raw_history = json.load(file)  # Load the JSON data into raw_history
-        
-        # Convert raw history into a list of dictionaries with timestamp
-        chat_history = []
-        for entry in raw_history:  # Iterate through the history entries
-            chat_history.append({
-                "timestamp": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),  # Use the current timestamp
-                "user": "User",  # Placeholder for user; modify based on your needs
-                "message": entry[0],  # User message from history
-                "response": entry[1]  # AI response from history
-            })
-    else:
-        chat_history = []  # Initialize an empty list if the file does not exist
+    """Serve conversation history page"""
+    return render_template('history.html')
 
-    return render_template('history.html', chat_history=chat_history)  # Render the history.html template with chat history
+@app.route('/api/history', methods=['GET'])
+def get_history():
+    """Get conversation history"""
+    return jsonify(conversation_history)
 
-# Error handling route for 404 errors
-@app.errorhandler(404)
-def page_not_found(e):
-    return render_template('404.html'), 404  # Render the 404.html template for page not found errors
-
-if __name__ == '__main__':  # Check if this script is being run directly
-    app.run(debug=True, port=8000)  # Run the Flask application in debug mode in port 8000
+if __name__ == '__main__':
+    app.run(host='127.0.0.1', port=8000, debug=True)

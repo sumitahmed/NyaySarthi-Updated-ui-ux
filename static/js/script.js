@@ -1,87 +1,121 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Grabbing elements from the DOM (chat box, input field, buttons, etc.)
     const chatBox = document.getElementById('chatBox');
     const userInput = document.getElementById('userInput');
-    const sendButton = document.getElementById('sendButton');
-    const darkModeToggle = document.getElementById('darkModeToggle');
-    const darkModeToggleNight = document.getElementById('darkModeToggleNight');
+    const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
+    const themeToggle = document.getElementById('themeToggle');
+    const emptyState = document.getElementById('emptyState');
+    const languageSelect = document.getElementById('languageSelect');
 
-    // Function to append a new message (from user or bot) to the chat
-    function appendMessage(sender, message) {
+    // Auto-resize textarea
+    userInput.addEventListener('input', function () {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+
+    // Theme toggle
+    themeToggle.addEventListener('click', () => {
+        document.body.classList.toggle('dark');
+        themeToggle.querySelector('.sun-icon').classList.toggle('hidden');
+        themeToggle.querySelector('.moon-icon').classList.toggle('hidden');
+    });
+
+    // Send message function
+    function sendMessage() {
+        const message = userInput.value.trim();
+        if (!message) return;
+
+        if (emptyState) emptyState.classList.add('hidden');
+
+        appendMessage('user', message);
+        userInput.value = '';
+        userInput.style.height = 'auto';
+
+        setTimeout(() => {
+            sendToBot(message);
+        }, 500);
+    }
+
+    // Append message
+    function appendMessage(sender, text) {
         const messageDiv = document.createElement('div');
-        // Assign class based on sender and whether dark mode is active
-        messageDiv.className = `${sender} message ${document.body.classList.contains('dark-mode') ? 'dark-mode' : ''}`;
-        messageDiv.textContent = message;
+        messageDiv.className = `message ${sender}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'message-avatar';
+        if (sender === 'user') {
+            avatar.textContent = '👤';
+        } else {
+            const img = document.createElement('img');
+            img.src = 'static/images/NyayaSarthi.ico';
+            img.alt = 'NyayaSarthi';
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.objectFit = 'contain';
+            avatar.appendChild(img);
+        }
+
+
+        const content = document.createElement('div');
+        content.className = 'message-content';
+        content.textContent = text;
+
+        messageDiv.appendChild(avatar);
+        messageDiv.appendChild(content);
         chatBox.appendChild(messageDiv);
-        // Auto-scroll chat box to the latest message
-        chatBox.scrollTop = chatBox.scrollHeight;
+
+        chatBox.parentElement.scrollTop = chatBox.parentElement.scrollHeight;
     }
 
-    // Function to send the user's message to the bot and get a response
-    async function getBotResponse(userMessage) {
-        try {
-            // Sending a POST request with the user's message
-            const response = await fetch('/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: userMessage }) // Convert message to JSON format
+    // Send to bot
+    function sendToBot(message) {
+        fetch('/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, language: languageSelect.value })
+        })
+            .then(res => res.json())
+            .then(data => {
+                appendMessage('bot', data.response || 'Sorry, something went wrong.');
+            })
+            .catch(() => {
+                appendMessage('bot', 'Connection error. Please try again.');
             });
-
-            const data = await response.json(); // Parse the JSON response
-            return data.response; // Return the bot's response
-        } catch (error) {
-            console.error('Error:', error);
-            return 'Sorry, there was an error processing your request.'; // Error message for failed requests
-        }
     }
 
-    // Function to handle sending the user's message
-    function handleSendMessage() {
-        const userMessage = userInput.value.trim(); // Trim the input value to remove extra spaces
-        if (userMessage) { // Check if the user has entered a message
-            appendMessage('user', userMessage); // Append user's message to chat
-            getBotResponse(userMessage).then(botResponse => {
-                appendMessage('bot', botResponse); // Append bot's response to chat
-            });
-            userInput.value = ''; // Clear input field after sending the message
-        }
-    }
-
-    // Function to toggle between light and dark mode
-    function toggleDarkMode() {
-        document.body.classList.toggle('dark-mode'); // Toggle dark mode class on body
-        updateElementsForDarkMode(); // Update other elements for dark mode
-    }
-
-    // Function to update various elements when dark mode is toggled
-    function updateElementsForDarkMode() {
-        const elementsToUpdate = [
-            document.querySelector('header'),
-            document.querySelector('.chat-container'),
-            document.querySelector('.chat-box'),
-            document.querySelector('input[type="text"]'),
-            sendButton
-        ];
-
-        const isDarkMode = document.body.classList.contains('dark-mode'); // Check if dark mode is active
-        // Toggle dark mode class on each element that needs to be updated
-        elementsToUpdate.forEach(element => element.classList.toggle('dark-mode', isDarkMode));
-        // Toggle visibility of dark mode toggle icons
-        darkModeToggle.classList.toggle('hidden', isDarkMode);
-        darkModeToggleNight.classList.toggle('hidden', !isDarkMode);
-    }
-
-    // Event listener for the send button (click event)
-    sendButton.addEventListener('click', handleSendMessage);
-
-    // Event listener for the 'Enter' keypress in the input field
+    // Send button
+    sendBtn.addEventListener('click', sendMessage);
     userInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') { // Check if the pressed key is Enter
-            handleSendMessage();
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
         }
     });
 
-    // Event listeners for dark mode toggle buttons
-    darkModeToggle.addEventListener('click', toggleDarkMode);
-    darkModeToggleNight.addEventListener('click', toggleDarkMode);
+    // Voice input
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onresult = (event) => {
+            userInput.value = event.results[0][0].transcript;
+            micBtn.classList.remove('recording');
+        };
+
+        recognition.onerror = () => micBtn.classList.remove('recording');
+        recognition.onend = () => micBtn.classList.remove('recording');
+
+        micBtn.addEventListener('click', () => {
+            if (micBtn.classList.contains('recording')) {
+                recognition.stop();
+            } else {
+                recognition.start();
+                micBtn.classList.add('recording');
+            }
+        });
+    } else {
+        micBtn.style.display = 'none';
+    }
 });

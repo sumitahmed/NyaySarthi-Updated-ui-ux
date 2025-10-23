@@ -1,106 +1,94 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <!-- Character encoding and viewport settings for responsiveness -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <!-- Page title -->
-    <title>Chat History</title>
-    
-    <!-- Font Awesome icons for additional UI elements -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    
-    <!-- Google Fonts (Poppins) for better typography -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-    
-    <!-- Internal CSS for layout and design -->
+    <title>Conversation History</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <style>
-        /* General body styles: font, background, and layout */
-        body {
-            font-family: 'Poppins', sans-serif;
-            background-color: #f4f4f4;
-            color: #333;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
+        .history-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
         }
-
-        /* Container for the chat history table */
-        .container {
-            background-color: #ffffff;
-            padding: 2rem;
-            border-radius: 10px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-            max-width: 800px;
-            width: 100%;
-        }
-
-        /* Heading style */
-        h1 {
-            font-size: 2rem;
-            margin-bottom: 1rem;
-        }
-
-        /* Table style */
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        /* Table cell styles for both header and body */
-        th, td {
-            padding: 0.75rem;
-            border: 1px solid #ddd;
-            text-align: left;
-        }
-
-        /* Header row background */
-        th {
-            background-color: #f2f2f2;
-        }
-
-        /* Alternating row color for readability */
-        tr:nth-child(even) {
+        .history-item {
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid #667eea;
             background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+        .timestamp {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+        .user-msg {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 4px;
+        }
+        .bot-msg {
+            color: #333;
+        }
+        h2 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+        }
+        .back-button {
+            display: inline-block;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            transition: opacity 0.3s;
+        }
+        .back-button:hover {
+            opacity: 0.9;
         }
     </style>
 </head>
-
 <body>
-    <div class="container">
-        <!-- Page title: Chat History -->
-        <h1>Chat History</h1>
+    <header>
+        <div style="display: flex; align-items: center;">
+            <img src="{{ url_for('static', filename='images/emblem.svg') }}" alt="Logo" class="logo">
+            <h1>Conversation History</h1>
+        </div>
+    </header>
 
-        <!-- Table to display chat history -->
-        <table>
-            <thead>
-                <tr>
-                    <!-- Column headers: Timestamp, User, Message, Response -->
-                    <th>Timestamp</th>
-                    <th>User</th>
-                    <th>Message</th>
-                    <th>Response</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- Looping through the chat history data -->
-                {% for entry in chat_history %}
-                <tr>
-                    <!-- Display each entry's timestamp, user, message, and response -->
-                    <td>{{ entry.timestamp }}</td>
-                    <td>{{ entry.user }}</td>
-                    <td>{{ entry.message }}</td>
-                    <td>{{ entry.response }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="history-container">
+        <a href="{{ url_for('home') }}" class="back-button">← Back to Chat</a>
+        <h2>Your Conversation History</h2>
+        
+        {% if history %}
+            {% for item in history %}
+            <div class="history-item">
+                <div class="timestamp">{{ item.timestamp }}</div>
+                <div class="user-msg">You: {{ item.user_message }}</div>
+                <div class="bot-msg">Bot: {{ item.bot_response }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="text-align: center; color: #666;">No conversation history yet.</p>
+        {% endif %}
     </div>
-</body>
 
+    <footer class="footer">
+        <p>Visit the 
+            <a href="https://njdg.ecourts.gov.in/njdgnew/" 
+               class="njdg-link" 
+               target="_blank" 
+               rel="noopener noreferrer">
+                NJDG
+            </a> 
+            for more information.
+        </p>
+    </footer>
+</body>
 </html>

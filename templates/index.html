@@ -1,102 +1,97 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <!-- Set character encoding and responsive behavior for the page -->
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- Page title -->
-    <title>Justice Guide Bot</title>
-
-    <!-- Link to the external CSS file for styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
-
-    <!-- Favicon for the page -->
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/NyayaSarthi.ico') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NyayaSarthi - AI Legal Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="static/css/styles.css">
 </head>
+
 <body>
-    
-    <header class="dark-mode">
-        <!-- Page Header and DOJ Logo -->
-        <h1>Department of Justice Virtual Assistant</h1>
-        <img src="{{ url_for('static', filename='images/emblem.svg') }}" alt="DOJ Logo" class="logo" />
+    <!-- Header -->
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <img src="static/images/NyayaSarthi.ico" alt="Ashoka Emblem" class="logo-image">
+                <span class="logo-text">NyayaSarthi</span>
+            </div>
+            <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5" />
+                    <line x1="12" y1="1" x2="12" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="23" />
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                    <line x1="1" y1="12" x2="3" y2="12" />
+                    <line x1="21" y1="12" x2="23" y2="12" />
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                </svg>
+                <svg class="moon-icon hidden" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+            </button>
+        </div>
     </header>
 
-    <!-- Dark mode toggle section -->
-    <div class="dark-mode-toggle">
-        <!-- Day mode icon -->
-        <img id="darkModeToggle" src="{{ url_for('static', filename='images/night.png') }}" alt="Toggle Dark Mode" class="icon day-mode" />
-        <!-- Night mode icon (initially hidden) -->
-        <img id="darkModeToggleNight" src="{{ url_for('static', filename='images/day-mode.png') }}" alt="Toggle Dark Mode" class="icon night-mode hidden" />
-    </div>
-    
-    <main>
-        <!-- Introduction text with gradient styling -->
-        <div class="gradient-text-container">
-            <h2 class="gradient-text">Hi I am NyayaSarthi, your virtual assistant</h2>
-            <p class="subtext">How can I help you today?</p>
-        </div>
-        
-        <!-- Chat container to hold chat messages and input section -->
-        <div class="chat-container dark-mode">
-            <!-- Chat messages will be dynamically appended here -->
-            <div class="chat-box dark-mode" id="chatBox">
-                <!-- Placeholder for chat messages -->
+
+
+    <!-- Main Chat Area -->
+    <main class="main-container">
+        <div class="chat-wrapper">
+            <!-- Empty State -->
+            <div class="empty-state" id="emptyState">
+                <img src="static/images/NyayaSarthi.ico" alt="Justice Scale" class="empty-icon-img">
+                <h1 class="empty-title">How can I assist you today?</h1>
+                <p class="empty-subtitle">Ask me anything about Indian law, legal procedures, or your rights</p>
             </div>
 
-            <!-- Input section for user interaction -->
-            <div class="input-container dark-mode">
-                <!-- Input area with voice button and text input -->
-                <div class="input-wrapper">
-                    <!-- Button for voice search -->
-                    <button id="voiceButton" class="mic-icon">🎙️</button>
-                    <!-- Text input for user messages -->
-                    <input type="text" id="userInput" placeholder="Type your message..." class="dark-mode"/>
+
+            <!-- Chat Messages -->
+            <div class="messages" id="chatBox"></div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <div class="input-container">
+                <textarea id="userInput" placeholder="Ask about legal matters..." rows="1"></textarea>
+
+                <div class="input-actions">
+                    <button class="action-btn mic-btn" id="micBtn" aria-label="Voice input">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                            <line x1="12" y1="19" x2="12" y2="23" />
+                            <line x1="8" y1="23" x2="16" y2="23" />
+                        </svg>
+                    </button>
+
+                    <button class="action-btn send-btn" id="sendBtn" aria-label="Send message">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                        </svg>
+                    </button>
                 </div>
-                
-                <!-- Send button with an SVG icon -->
-                <button id="sendButton" class="send-button dark-mode">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="black" stroke-width="2" width="32" height="32">
-                        <!-- Send icon path -->
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M22 12L2 22l4-10L2 2l20 10z" />
-                    </svg>
-                </button>
+            </div>
 
-                <!-- Language selection dropdown -->
-                <label for="languageSelect">Lang:</label>
-                <select id="languageSelect">
-                    <option value="en-US">English</option>
-                    <option value="hi-IN">Hindi</option>
-                    <option value="bn-BD">Bengali</option>
-                    <option value="ta-IN">Tamil</option>
-                    <option value="te-IN">Telugu</option>
-                    <option value="ml-IN">Malayalam</option>
-                    <option value="kn-IN">Kannada</option>
-                    <option value="gu-IN">Gujarati</option>
-                    <option value="mr-IN">Marathi</option>
-                    <option value="pa-IN">Punjabi</option>
-                    <option value="ur-IN">Urdu</option>
-                    <option value="ne-NP">Nepali</option>
+            <div class="input-footer">
+                <select id="languageSelect" class="language-selector">
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="bn">বাংলা</option>
                 </select>
-                <br>
-                <br>
-                
-                <!-- Download button to download chat history -->
-                <button id="downloadButton" class="download-button dark-mode">
-                    <img src="{{ url_for('static', filename='images/download-.png') }}" alt="Download" class="download-icon" />
-                </button>
+                <span class="footer-text">Powered by <a href="https://njdg.ecourts.gov.in/"
+                        target="_blank">NJDG</a></span>
             </div>
         </div>
-        
-        <!-- Footer section with a disclaimer and external link -->
-        <footer class="footer dark-mode">
-            <p>VidhikAI can make mistakes. For more information, visit the website of 
-                <a href="https://njdg.ecourts.gov.in/njdgnew/index.php" class="njdg-link" target="_blank" title="Visit NJDG">NJDG</a>.
-            </p>
-        </footer>
     </main>
 
-    <!-- JavaScript file linked to handle interactions -->
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="static/js/script.js"></script>
 </body>
+
 </html>
